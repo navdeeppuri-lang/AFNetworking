@@ -21,6 +21,10 @@
 
 #import "AFURLSessionManager.h"
 #import <objc/runtime.h>
+#import <TrustKit/TrustKit.h>
+#import <TrustKit/TSKPinningValidator.h>
+#import <TrustKit/TSKPinningValidatorCallback.h>
+
 
 #ifndef NSFoundationVersionNumber_iOS_8_0
 #define NSFoundationVersionNumber_With_Fixed_5871104061079552_bug 1140.11
@@ -991,7 +995,15 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
     }
 
     if (completionHandler) {
-        completionHandler(disposition, credential);
+        TSKPinningValidator *pinningValidator = [TrustKit sharedInstance].pinningValidator;
+       
+        if ([pinningValidator handleChallenge:challenge completionHandler:completionHandler]) {
+            // TrustKit handled it → DO NOT call completionHandler again
+            return;
+        }
+        
+        // If TrustKit did not handle it, fall back to default handling
+        completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
     }
 }
 
